@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國三生活科技｜基本電路與串並聯接線互動教學模擬器（16:9 投影版＋課後測驗）</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap');
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #0b1220;
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage {
+      width: 1920px;
+      height: 1080px;
+      flex-shrink: 0;
+      background-color: #f0f6fc;
+      transform-origin: center center;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+    }
+    .nav-active {
+      background-color: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 3px 12px rgba(2, 132, 199, 0.45);
+      border-color: #38bdf8;
+    }
+    .nav-quiz-active {
+      background-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 3px 12px rgba(5, 150, 105, 0.45);
+      border-color: #34d399;
+    }
+    @keyframes flowAnim {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
+    }
+    .flow-active {
+      stroke-dasharray: 8 6;
+      animation: flowAnim var(--spd, 0.8s) linear infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1920x1080 (16:9) Fixed-Resolution Proportionally Scaled Projection Stage -->
+  <div id="stage">
+
+    <!-- Top Unified Projection Header (78px) -->
+    <header class="h-[78px] shrink-0 bg-slate-900 text-white px-6 flex items-center justify-between gap-3 border-b-2 border-sky-500/40">
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="w-11 h-11 rounded-xl bg-sky-600 flex items-center justify-center shadow-inner shrink-0">
+          <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+          </svg>
+        </div>
+        <h1 class="text-[23px] font-black tracking-tight">國三生活科技｜基本電路與串並聯教學</h1>
+      </div>
+
+      <!-- 4 Main Circuit Lesson Tabs + 5th Quiz Tab -->
+      <nav class="flex items-center gap-2 bg-slate-800/90 p-1.5 rounded-2xl border border-slate-700">
+        <button type="button" data-unit="basic" class="unit-btn nav-active px-3.5 py-2 rounded-xl text-[17.5px] font-black border border-transparent transition">1. 基本電路</button>
+        <button type="button" data-unit="series" class="unit-btn px-3.5 py-2 rounded-xl text-[17.5px] font-black bg-slate-700/60 hover:bg-slate-700 text-slate-100 border border-transparent transition">2. 串聯電路</button>
+        <button type="button" data-unit="parallel" class="unit-btn px-3.5 py-2 rounded-xl text-[17.5px] font-black bg-slate-700/60 hover:bg-slate-700 text-slate-100 border border-transparent transition">3. 並聯電路</button>
+        <button type="button" data-unit="capacitor" class="unit-btn px-3.5 py-2 rounded-xl text-[17.5px] font-black bg-slate-700/60 hover:bg-slate-700 text-slate-100 border border-transparent transition">4. 電容充放電</button>
+        <button type="button" data-unit="quiz" class="unit-btn px-3.5 py-2 rounded-xl text-[17.5px] font-black bg-emerald-700/70 hover:bg-emerald-600 text-emerald-50 border border-emerald-500/40 transition">📝 5. 課後小測驗</button>
+      </nav>
+
+      <button id="polarityGuideBtn" type="button" class="shrink-0 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-[17px] font-black shadow transition">
+        ⚡ 極性總表
+      </button>
+    </header>
+
+    <!-- Main Content Area (1002px total) -->
+    <main class="flex-1 min-h-0 flex flex-col px-6 py-2.5 overflow-hidden">
+
+      <!-- ==================== SIMULATOR VIEW (Units 1-4) ==================== -->
+      <div id="simMain" class="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
+
+        <!-- Row 1: Unit Concept Header + Mode Controls (78px) -->
+        <section class="h-[78px] shrink-0 bg-white rounded-2xl border border-sky-200 px-5 shadow-sm flex items-center justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-3">
+              <h2 id="unitTitle" class="text-[24px] font-black text-slate-900 truncate leading-tight">單元一：基本電路（電源・開關・電阻・LED）</h2>
+              <span id="loopStatusBadge" class="shrink-0 text-[15px] font-black px-3.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">尚未完成封閉迴路</span>
+            </div>
+            <p id="unitSubtitle" class="text-[17px] font-semibold text-slate-700 truncate mt-0.5"></p>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="inline-flex rounded-xl bg-sky-50 p-1 border border-sky-200">
+              <button id="viewBothBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-[16px] font-black bg-sky-700 text-white shadow-sm transition">並排對照</button>
+              <button id="viewPhysBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-[16px] font-black text-slate-700 hover:bg-white transition">僅實體圖</button>
+              <button id="viewSchemBtn" type="button" class="px-3.5 py-1.5 rounded-lg text-[16px] font-black text-slate-700 hover:bg-white transition">僅電路圖</button>
+            </div>
+            <button id="completeAllWiresBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[16px] font-black shadow-sm transition">✨ 一鍵接線</button>
+            <button id="resetWiresBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-[16px] font-black transition">↺ 拆線重練</button>
+          </div>
+        </section>
+
+        <!-- Row 2: Dual Synchronized Diagrams (464px) -->
+        <section id="diagramGrid" class="h-[464px] shrink-0 grid grid-cols-2 gap-4 min-h-0">
+          <!-- Left: Physical Electronic Components Wiring -->
+          <div id="physCard" class="bg-white rounded-2xl border-2 border-sky-200 p-3 shadow-sm flex flex-col gap-2 min-h-0 overflow-hidden">
+            <div class="h-[34px] shrink-0 flex items-center justify-between border-b border-slate-100 pb-1.5">
+              <span class="px-3 py-0.5 rounded-lg bg-sky-100 text-sky-900 text-[18px] font-black">實際電子零件接線圖</span>
+              <span class="text-[16px] font-black text-rose-600">紅(+) ➔ 電流流向 ➔ 黑(−)</span>
+            </div>
+            <div class="flex-1 min-h-0 bg-slate-50 rounded-xl border border-slate-200 p-1.5 flex items-center justify-center overflow-hidden">
+              <svg id="physSvg" viewBox="0 0 560 320" preserveAspectRatio="xMidYMid meet" class="w-full h-full block select-none"></svg>
+            </div>
+            <div id="physLegend" class="h-[40px] shrink-0 flex items-center gap-2 text-[15px] text-slate-800 overflow-hidden"></div>
+          </div>
+
+          <!-- Right: Standard Circuit Schematic Diagram -->
+          <div id="schemCard" class="bg-white rounded-2xl border-2 border-indigo-200 p-3 shadow-sm flex flex-col gap-2 min-h-0 overflow-hidden">
+            <div class="h-[34px] shrink-0 flex items-center justify-between border-b border-slate-100 pb-1.5">
+              <span class="px-3 py-0.5 rounded-lg bg-indigo-100 text-indigo-900 text-[18px] font-black">標準電路圖（符號對照）</span>
+              <span id="currentReadoutPill" class="text-[17px] font-mono font-black px-3 py-0.5 rounded-lg bg-slate-900 text-sky-300">I = 0.0 mA</span>
+            </div>
+            <div class="flex-1 min-h-0 bg-slate-950 rounded-xl border border-slate-800 p-1.5 flex items-center justify-center overflow-hidden">
+              <svg id="schemSvg" viewBox="0 0 560 320" preserveAspectRatio="xMidYMid meet" class="w-full h-full block select-none"></svg>
+            </div>
+            <div id="schemNote" class="h-[40px] shrink-0 flex items-center text-[15.5px] font-bold text-indigo-950 bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 truncate"></div>
+          </div>
+        </section>
+
+        <!-- Row 3: Bottom Interactive Controls (284px) -->
+        <section class="h-[284px] shrink-0 grid grid-cols-12 gap-4 min-h-0">
+          <!-- Left (7 cols): Step-by-Step Closed-Loop Wiring Builder -->
+          <div class="col-span-7 h-full bg-white rounded-2xl border border-sky-200 p-3.5 shadow-sm flex flex-col min-h-0 overflow-hidden">
+            <div class="h-[32px] shrink-0 flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
+              <h3 class="text-[19px] font-black text-slate-900">🔌 一步一步動手接線（完成封閉迴路）</h3>
+              <span id="wireStepProgress" class="text-[15px] font-black px-3.5 py-0.5 rounded-full bg-sky-100 text-sky-900">0 / 4 條導線已接</span>
+            </div>
+            <div id="wireStepsContainer" class="flex-1 min-h-0 grid grid-rows-4 gap-2 mt-2"></div>
+          </div>
+
+          <!-- Right (5 cols): Live Power, Polarity & Fault Testing Controls -->
+          <div class="col-span-5 h-full bg-white rounded-2xl border border-sky-200 p-3.5 shadow-sm flex flex-col justify-between gap-2 min-h-0 overflow-hidden">
+            <div class="h-[32px] shrink-0 flex items-center justify-between border-b border-slate-100 pb-1.5">
+              <h3 class="text-[19px] font-black text-slate-900">🎛️ 通電操作與極性／斷路實驗</h3>
+              <span class="text-[15px] font-black text-slate-600">電源：6.0 V</span>
+            </div>
+
+            <!-- Standard Switch Controls (Units 1-3) -->
+            <div id="stdControlPanel" class="space-y-2 shrink-0">
+              <button id="mainSwitchBtn" type="button" class="w-full py-2.5 rounded-xl text-[19px] font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow transition">
+                ⏻ 閉合開關（通電觀察電流 ON）
+              </button>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="togglePolarityBtn" type="button" class="px-3 py-2 rounded-xl text-[16.5px] font-black bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition">
+                  🔄 測試 LED 反接
+                </button>
+                <button id="toggleBreakBtn" type="button" class="px-3 py-2 rounded-xl text-[16.5px] font-black bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition">
+                  🔌 模擬拔除 LED 1
+                </button>
+              </div>
+            </div>
+
+            <!-- Capacitor Special 3-State Charge / Discharge Controls (Unit 4) -->
+            <div id="capControlPanel" class="hidden space-y-1.5 shrink-0">
+              <div class="grid grid-cols-2 gap-2">
+                <button id="capChargeBtn" type="button" class="py-2 px-3 rounded-xl text-[17px] font-black bg-sky-600 hover:bg-sky-700 text-white shadow transition">
+                  ⚡ 切至「充電」
+                </button>
+                <button id="capDischargeBtn" type="button" class="py-2 px-3 rounded-xl text-[17px] font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow transition">
+                  💡 切至「放電」
+                </button>
+              </div>
+              <div class="bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-1.5 space-y-1">
+                <div class="flex justify-between text-[15.5px] font-black text-sky-950">
+                  <span>🔋 1000µF 儲電量</span>
+                  <span id="capVoltLabel" class="font-mono text-sky-800">0.00 V / 6.00 V</span>
+                </div>
+                <div class="w-full h-3 bg-sky-200 rounded-full overflow-hidden">
+                  <div id="capBarFill" class="h-full bg-sky-600 transition-all duration-100" style="width: 0%"></div>
+                </div>
+              </div>
+              <button id="capReverseBtn" type="button" class="w-full py-1.5 rounded-xl text-[15.5px] font-black bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition">
+                ⚠️ 測試電解電容接反會發生什麼？
+              </button>
+            </div>
+
+            <!-- Dynamic Observation & Key Takeaway Box -->
+            <div id="observationBox" class="flex-1 min-h-0 flex items-center px-4 py-2 rounded-xl bg-slate-900 text-slate-100 text-[16.5px] font-bold leading-snug overflow-hidden"></div>
+          </div>
+        </section>
+
+        <!-- Row 4: Always-Visible Quick Polarity Reference Strip (126px) -->
+        <section class="h-[126px] shrink-0 bg-white rounded-2xl border border-sky-200 px-4 py-2 shadow-sm flex flex-col justify-between overflow-hidden">
+          <div class="flex items-center justify-between">
+            <h3 class="text-[17px] font-black text-slate-900">📌 國三必考重點：電子零件正負極速查</h3>
+            <span class="text-[15.5px] font-black text-sky-800">口訣：電池、LED、電解電容「有極性」；電阻、開關、導線「無極性」</span>
+          </div>
+          <div class="grid grid-cols-5 gap-3 mt-1.5 flex-1">
+            <div class="px-3.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col justify-center">
+              <div class="flex items-center justify-between font-black text-rose-800 text-[17px]"><span>🔋 電池組</span><span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[13px]">有極性</span></div>
+              <p class="text-[15px] font-semibold text-slate-800 mt-0.5 leading-snug">紅線正極(<strong>+</strong>)流出，黑線負極(<strong>−</strong>)流回。</p>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col justify-center">
+              <div class="flex items-center justify-between font-black text-rose-800 text-[17px]"><span>💡 LED 燈</span><span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[13px]">有極性</span></div>
+              <p class="text-[15px] font-semibold text-slate-800 mt-0.5 leading-snug"><strong>長腳(+)</strong>進、<strong>短腳(−)</strong>出；反接不亮。</p>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 flex flex-col justify-center">
+              <div class="flex items-center justify-between font-black text-rose-800 text-[17px]"><span>⚡ 電解電容</span><span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[13px]">有極性</span></div>
+              <p class="text-[15px] font-semibold text-slate-800 mt-0.5 leading-snug"><strong>長腳(+)</strong>，<strong>白條紋短腳(−)</strong>；反接危險！</p>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col justify-center">
+              <div class="flex items-center justify-between font-black text-emerald-800 text-[17px]"><span>〰️ 固定電阻</span><span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[13px]">無極性</span></div>
+              <p class="text-[15px] font-semibold text-slate-800 mt-0.5 leading-snug">左右可互換，負責限流保護 LED。</p>
+            </div>
+            <div class="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col justify-center">
+              <div class="flex items-center justify-between font-black text-emerald-800 text-[17px]"><span>🔘 開關導線</span><span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[13px]">無極性</span></div>
+              <p class="text-[15px] font-semibold text-slate-800 mt-0.5 leading-snug">兩端可互換，控制電路通路與斷路。</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ==================== POST-LESSON QUIZ VIEW (Unit 5, 100% No-Scroll 16:9) ==================== -->
+      <div id="quizMain" class="hidden flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
+
+        <!-- Quiz Mode A: Taking the 10-Question Quiz -->
+        <div id="quizPlayPanel" class="flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
+          <!-- Top Quiz Header Bar (78px) -->
+          <section class="h-[78px] shrink-0 bg-white rounded-2xl border-2 border-emerald-200 px-6 shadow-sm flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <h2 class="text-[25px] font-black text-slate-900">📝 課後學習小測驗（共 10 題）</h2>
+              <span id="quizCounterBadge" class="px-4 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[18px] font-black">第 1 / 10 題</span>
+            </div>
+            <!-- 10 Quick Jump Dots -->
+            <div id="quizProgressDots" class="flex items-center gap-2"></div>
+            <button id="restartQuizBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-[16px] font-black transition">↺ 重新開始</button>
+          </section>
+
+          <!-- Main Question & Options Card (flex-1) -->
+          <section class="flex-1 min-h-0 bg-white rounded-3xl border-2 border-sky-200 px-10 py-8 shadow-sm flex flex-col justify-between overflow-hidden">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <span id="quizTopicPill" class="px-4 py-1 rounded-full bg-sky-100 text-sky-900 text-[17px] font-black">主題</span>
+                <span id="quizAnsweredCount" class="text-[17px] font-bold text-slate-500">已作答：0 / 10 題</span>
+              </div>
+              <h3 id="quizQuestionText" class="text-[31px] font-black text-slate-900 leading-snug"></h3>
+            </div>
+
+            <!-- 4 Large Classroom-Readable Options (2x2 Grid) -->
+            <div id="quizOptionsGrid" class="grid grid-cols-2 gap-5 my-4"></div>
+
+            <!-- Bottom Navigation Bar -->
+            <div class="h-[72px] shrink-0 flex items-center justify-between pt-4 border-t-2 border-slate-100">
+              <button id="quizPrevBtn" type="button" class="px-7 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 disabled:opacity-40 text-slate-900 text-[20px] font-black transition">⬅ 上一題</button>
+              <span class="text-[18px] font-bold text-slate-500">可點擊上方題號自由跳題檢查，完成後按右側「交卷」立即公布成績與詳解</span>
+              <div class="flex items-center gap-3">
+                <button id="quizNextBtn" type="button" class="px-7 py-3 rounded-2xl bg-sky-700 hover:bg-sky-800 text-white text-[20px] font-black shadow transition">下一題 ➔</button>
+                <button id="quizSubmitBtn" type="button" class="px-8 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-[20px] font-black shadow-lg transition">✅ 交卷公布成績與詳解</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Quiz Mode B: Score + 10-Question Answer & Explanation Review (Zero Scroll!) -->
+        <div id="quizResultPanel" class="hidden flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
+          <!-- Top Score Banner (104px) -->
+          <section class="h-[104px] shrink-0 bg-slate-900 text-white rounded-3xl px-8 shadow-md flex items-center justify-between gap-6 border-2 border-sky-500/40">
+            <div class="flex items-center gap-6">
+              <div class="px-6 py-2 rounded-2xl bg-sky-600/30 border-2 border-sky-400 text-center">
+                <div class="text-[14px] font-bold text-sky-200">本次測驗成績</div>
+                <div id="quizScoreBig" class="text-[40px] font-black leading-none text-amber-300">100 分</div>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-3">
+                  <span id="quizRankBadge" class="px-3.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[18px] font-black shrink-0">🏆 傳說級電路大師</span>
+                  <div id="quizScoreSummary" class="text-[24px] font-black text-white truncate">答對 10 / 10 題</div>
+                </div>
+                <div id="quizScoreComment" class="text-[18px] font-bold text-sky-200 mt-1 leading-snug">滿分 100！你根本是帶著三用電表出生的科技天才！</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <button id="quizRetakeBtn" type="button" class="px-7 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[20px] font-black shadow-lg transition">🔄 再次重複測驗（重新洗牌）</button>
+              <button id="quizBackToSimBtn" type="button" class="px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white text-[19px] font-black shadow transition">⚡ 回模擬器複習</button>
+            </div>
+          </section>
+
+          <!-- Split Review Workbench (flex-1, 100% fits in remaining ~860px) -->
+          <section class="flex-1 min-h-0 grid grid-cols-12 gap-4 overflow-hidden">
+            <!-- Left (5 cols): All 10 Questions Overview (2 cols x 5 rows) -->
+            <div class="col-span-5 h-full bg-white rounded-3xl border-2 border-sky-200 p-4 shadow-sm flex flex-col min-h-0 overflow-hidden">
+              <div class="h-[34px] shrink-0 flex items-center justify-between mb-2 px-1">
+                <h3 class="text-[19px] font-black text-slate-900">📋 10 題作答總覽（點選看詳解）</h3>
+                <span class="text-[15px] font-bold text-slate-500">綠＝答對｜紅＝答錯</span>
+              </div>
+              <div id="reviewGridList" class="flex-1 min-h-0 grid grid-cols-2 grid-rows-5 gap-2.5"></div>
+            </div>
+
+            <!-- Right (7 cols): Large-Font Selected Question Answer & Explanation Spotlight -->
+            <div class="col-span-7 h-full bg-white rounded-3xl border-2 border-indigo-200 p-7 shadow-sm flex flex-col justify-between min-h-0 overflow-hidden">
+              <div class="space-y-3 min-h-0">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <span id="revQNumBadge" class="px-4 py-1 rounded-full bg-slate-900 text-white text-[18px] font-black">第 1 題</span>
+                    <span id="revTopicBadge" class="px-3.5 py-1 rounded-full bg-sky-100 text-sky-900 text-[16px] font-black">主題</span>
+                  </div>
+                  <span id="revStatusBadge" class="px-4 py-1 rounded-full text-[18px] font-black">✓ 答對</span>
+                </div>
+
+                <h4 id="revQuestionStem" class="text-[25px] font-black text-slate-900 leading-snug"></h4>
+
+                <!-- Options with Correct / Wrong highlight -->
+                <div id="revOptionsList" class="grid grid-cols-2 gap-3 pt-1"></div>
+              </div>
+
+              <!-- Prominent Explanation Box -->
+              <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-5 my-3">
+                <div class="text-[19px] font-black text-sky-900 mb-1.5">💡 正確答案與觀念詳解：</div>
+                <p id="revExplanationText" class="text-[20px] font-bold text-slate-800 leading-relaxed"></p>
+              </div>
+
+              <!-- Spotlight Nav Controls -->
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100 shrink-0">
+                <button id="revPrevBtn" type="button" class="px-6 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-[18px] font-black transition">⬅ 上一題詳解</button>
+                <button id="revNextWrongBtn" type="button" class="px-6 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 text-[18px] font-black transition">🔍 跳至下一題錯題</button>
+                <button id="revNextBtn" type="button" class="px-6 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[18px] font-black transition">下一題詳解 ➔</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+
+    </main>
+
+    <!-- Polarity & Safety Modal (Scaled inside 1920x1080 stage, Large Classroom Font) -->
+    <div id="polarityModal" class="hidden absolute inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-8">
+      <div class="bg-white rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl border-4 border-sky-600">
+        <div class="bg-sky-700 text-white px-7 py-5 flex items-center justify-between">
+          <h3 class="text-[26px] font-black">⚡ 常見電子零件極性與接線口訣總整理</h3>
+          <button id="closePolarityModalBtn" type="button" class="text-sky-100 hover:text-white font-black text-3xl leading-none">✕</button>
+        </div>
+        <div class="p-7 space-y-5 text-[20px] font-semibold text-slate-800 leading-relaxed">
+          <div class="p-5 rounded-2xl bg-rose-50 border-2 border-rose-200">
+            <div class="font-black text-rose-800 text-[22px] mb-2">🔴 一定要分正負極（有極性）的零件：</div>
+            <ul class="list-disc pl-6 space-y-1.5">
+              <li><strong>電池：</strong>紅線接正極 (+)、黑線接負極 (−)。</li>
+              <li><strong>LED（發光二極體）：</strong><strong>長腳正 (+)、短腳負 (−)</strong>；電流僅能「正進負出」，反接不會亮。</li>
+              <li><strong>電解電容：</strong><strong>長腳正 (+)、白色「−」條紋短腳為負 (−)</strong>；嚴禁反接！</li>
+            </ul>
+          </div>
+          <div class="p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+            <div class="font-black text-emerald-800 text-[22px] mb-1">🟢 不分正負極（無極性）的零件：</div>
+            <p><strong>固定電阻、開關、導線</strong>皆無正負極之分，兩端方向互換完全不影響功能。</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-sky-50 border-2 border-sky-200">
+            <div class="font-black text-sky-900 text-[22px] mb-1">🔄 封閉迴路檢查口訣：</div>
+            <p>從<strong>電池正極 (+)</strong> 出發 ➔ 開關 ➔ 電阻 ➔ LED 長腳(+)進、短腳(−)出 ➔ 最後一定要沿黑線<strong>回到電池負極 (−)</strong>！</p>
+          </div>
+          <button id="okPolarityModalBtn" type="button" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-[22px] font-black">我知道了，回到畫面</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Banner (Scaled inside 1920x1080 stage) -->
+    <div id="toastBanner" class="hidden absolute bottom-7 left-1/2 -translate-x-1/2 z-50 px-7 py-3.5 rounded-2xl shadow-2xl text-[20px] font-black text-white bg-slate-900 border-2 border-slate-600"></div>
+
+  </div>
+
+  <script>
+    // ==================== 16:9 STAGE PROPORTIONAL SCALER ====================
+    function fitStage() {
+      const stage = document.getElementById('stage');
+      if (!stage) return;
+      const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', fitStage);
+
+    // ==================== UNIT DEFINITIONS ====================
+    const UNITS = {
+      basic: {
+        title: '單元一：基本電路（電源・開關・限流電阻・LED）',
+        subtitle: '單一封閉迴路：電流由電池(+)流出 ➔ 開關 ➔ 330Ω電阻 ➔ LED(長腳正進、短腳負出) ➔ 回到電池(−)。',
+        schemNote: '<strong>符號對照：</strong>電池長線為正(+)、短粗線為負(−)；LED 箭頭方向即電流方向(+ ➔ −)。',
+        steps: [
+          { id: 'w1', label: '步驟 1：電池正極(+) ➔ 開關左端（紅線送出正電）' },
+          { id: 'w2', label: '步驟 2：開關右端 ➔ 330Ω 電阻左腳（電阻無極性）' },
+          { id: 'w3', label: '步驟 3：電阻右腳 ➔ LED 長腳陽極(+)（注意正負極！）' },
+          { id: 'w4', label: '步驟 4：LED 短腳陰極(−) ➔ 電池負極(−)（黑線完成封閉迴路）' }
+        ],
+        legend: ['🔴 紅線：正極', '🟠 橘/藍線：連接線', '⚫ 黑線：回流負極', '⚡ LED：長腳(+)短腳(−)']
+      },
+      series: {
+        title: '單元二：串聯電路（兩顆 LED 頭尾相接）',
+        subtitle: '電流只有唯一路徑！紅(2V)+黃(2V)串接分壓，各處電流相等；任一處斷開或反接全部熄滅。',
+        schemNote: '<strong>串聯要訣：</strong>LED 1 短腳(−) 必接 LED 2 長腳(+)！任一顆反接或拔除即全熄滅。',
+        steps: [
+          { id: 'w1', label: '步驟 1：電池(+) ➔ 開關 ➔ 330Ω 電阻左腳' },
+          { id: 'w2', label: '步驟 2：電阻右腳 ➔ LED 1（紅）長腳陽極(+)' },
+          { id: 'w3', label: '步驟 3：LED 1 短腳(−) ➔ LED 2（黃）長腳(+)（關鍵頭尾串接！）' },
+          { id: 'w4', label: '步驟 4：LED 2 短腳(−) ➔ 電池負極(−)（完成串聯封閉迴路）' }
+        ],
+        legend: ['🔗 串聯：單一電流路徑', '📏 分壓：2V + 2V + 2V = 6V', '⚠ 拔除任一顆全滅']
+      },
+      parallel: {
+        title: '單元三：並聯電路（雙獨立支路並接）',
+        subtitle: '電流分成兩條獨立支路，兩端皆 6V 且總電流相加(I總=I1+I2)；拔除支路 1，支路 2 照常亮！',
+        schemNote: '<strong>並聯要訣：</strong>兩支路各自從分流點接出、各自回負極(−)，互不干擾！',
+        steps: [
+          { id: 'w1', label: '步驟 1：電池正極(+) ➔ 開關 ➔ 支路分流節點' },
+          { id: 'w2', label: '步驟 2：上方支路 1：分流點 ➔ R1(330Ω) ➔ LED 1(+ 進 − 出)' },
+          { id: 'w3', label: '步驟 3：下方支路 2：分流點 ➔ R2(330Ω) ➔ LED 2(+ 進 − 出)' },
+          { id: 'w4', label: '步驟 4：支路 1 與支路 2 負極匯流接回 電池負極(−)（雙迴路完成）' }
+        ],
+        legend: ['🔀 並聯：兩條獨立路徑', '⚡ 等壓分流：各 6V，I總=I1+I2', '✓ 支路互不影響']
+      },
+      capacitor: {
+        title: '單元四：電容器充放電點亮 LED 模擬',
+        subtitle: '單刀雙擲開關切換：先「充電」將 6V 存進 1000µF 電容，再「放電」斷開電池由電容點亮 LED！',
+        schemNote: '<strong>充放電方向：</strong>充電流入電容(+)儲能；放電時電池斷開，由電容(+)流出點亮 LED！',
+        steps: [
+          { id: 'w1', label: '步驟 1：充電側：電池(+) ➔ 雙擲開關(充電端) ➔ 電容長腳(+)' },
+          { id: 'w2', label: '步驟 2：電容白色「−」條紋短腳(−) ➔ 電池負極(−)（充電迴路）' },
+          { id: 'w3', label: '步驟 3：放電側：雙擲開關(放電端) ➔ 330Ω電阻 ➔ LED 長腳(+)' },
+          { id: 'w4', label: '步驟 4：LED 短腳(−) ➔ 電容負極(−)共用黑線（放電點亮迴路）' }
+        ],
+        legend: ['⚡ 電容：長腳(+)、白條紋短腳(−)', '🔋 先充電儲能 ➔ 斷電池放電', '⚠ 嚴禁反接']
+      }
+    };
+
+    // ==================== 10-QUESTION POST-LESSON QUIZ BANK ====================
+    const QUIZ_BANK = [
+      {
+        topic: '基本電路與封閉迴路',
+        q: '要讓基本電路中的 LED 正常發亮，導線接法必須形成「封閉迴路」，下列敘述何者正確？',
+        options: [
+          '只要把電池正極(+)接到 LED 長腳即可，負極不需接線',
+          '電流從電池正極(+)出發，經開關、電阻、LED 後，最後須接回電池負極(−)',
+          '開關必須保持在「斷開(OFF)」狀態才能讓電流流過',
+          '電池正極(+)可直接用一條導線連到電池負極(−)而不經過零件'
+        ],
+        ans: 1,
+        exp: '完整的封閉迴路必須讓電流由電池正極(+)出發，依序通過開關、限流電阻與 LED，最後流回電池負極(−)；若缺少任一段導線即為斷路，直接正負相接則會造成危險短路。'
+      },
+      {
+        topic: '限流電阻與極性',
+        q: '在 6V 電池點亮 LED 的電路中，為什麼常需串聯一顆 330Ω 固定電阻？接線時需要注意極性嗎？',
+        options: [
+          '用來增加電池電壓；且電阻有正負極之分不能接反',
+          '用來當作開關切斷電源；且有金色色環那端必須接正極',
+          '用來「限流保護」防止電流過大燒毀 LED；固定電阻無極性，左右可互換',
+          '用來儲存電能讓 LED 延遲熄滅；固定電阻無極性'
+        ],
+        ans: 2,
+        exp: 'LED 順向壓降約 2V，若直接接 6V 電源電流會過大而燒毀，因此必須串聯 330Ω 電阻分壓並限制電流。固定電阻屬於無極性元件，左右接腳方向互換完全不影響功能。'
+      },
+      {
+        topic: 'LED 極性判斷',
+        q: '實際接線使用 LED（發光二極體）時，該如何辨認正負極？若不小心接反會發生什麼事？',
+        options: [
+          '長腳為正極(+)、短腳為負極(−)；接反會因單向導電阻斷電流而不亮',
+          '短腳為正極(+)、長腳為負極(−)；接反會變得更亮',
+          'LED 兩支腳一樣長且無正負極之分，接反照常發亮',
+          '長腳為正極(+)、短腳為負極(−)；接反會立刻爆炸'
+        ],
+        ans: 0,
+        exp: 'LED 具有單向導電性！實物上「長腳為陽極(+)」接電流流入端、「短腳（外殼平切面側）為陰極(−)」接電流流出端。若極性接反，電流無法通過（I = 0 mA），LED 就不會發亮。'
+      },
+      {
+        topic: '零件有／無極性分類',
+        q: '下列哪一組電子零件「全部都具有正負極性」，實際接線時必須特別確認正負方向？',
+        options: [
+          '固定電阻、單刀開關、導線',
+          '電池組、固定電阻、LED 二極體',
+          '電池組、LED（發光二極體）、電解電容',
+          '電解電容、單刀開關、導線'
+        ],
+        ans: 2,
+        exp: '口訣必記：「電池、LED、電解電容」三者皆有極性，接線前務必核對紅正黑負、長短腳與白色負極色帶；而「固定電阻、開關、導線」皆為無極性元件。'
+      },
+      {
+        topic: '標準電路圖符號',
+        q: '對照標準電路圖時，電池符號的「長線／短粗線」與 LED 符號的「三角箭頭」分別代表什麼意義？',
+        options: [
+          '電池長線為負極(−)、短粗線為正極(+)；LED 箭頭代表阻擋方向',
+          '電池長線為正極(+)、短粗線為負極(−)；LED 箭頭方向即允許電流通過方向(+ ➔ −)',
+          '電池兩條線長度相同不分正負；LED 箭頭代表發光顏色',
+          '電池長線代表開關、短線代表電阻；LED 箭頭代表電壓大小'
+        ],
+        ans: 1,
+        exp: '標準電路圖中，電池符號「長細線為正極(+)、短粗線為負極(−)」；LED 符號的三角形箭頭指向即為順向導通方向（電流由 + 流入、由 − 流出），旁邊兩條小箭頭代表發光。'
+      },
+      {
+        topic: '串聯電路接線要訣',
+        q: '將兩顆 LED（LED 1 與 LED 2）以「串聯」方式連接在同一個迴路中，兩顆 LED 之間應如何接線？',
+        options: [
+          'LED 1 長腳(+) 接 LED 2 長腳(+)',
+          'LED 1 短腳(−) 接 LED 2 短腳(−)',
+          'LED 1 短腳(−) 接 LED 2 長腳(+)，頭尾相接讓電流順向流過',
+          '兩顆 LED 隨便怎麼接都會同時發亮'
+        ],
+        ans: 2,
+        exp: '串聯電路電流只有唯一一條路徑，必須「頭尾相接」：電流從 LED 1 長腳(+)進、短腳(−)出，接著進入 LED 2 長腳(+)、再由短腳(−)回到電池負極(−)。'
+      },
+      {
+        topic: '串聯電路斷路特性',
+        q: '兩顆 LED 串聯接在 6V 電池上並正常發亮，此時若將「LED 1 拔除（或反接）」，LED 2 會如何變化？',
+        options: [
+          'LED 2 會變得比原本更亮',
+          'LED 2 維持原本亮度不受影響',
+          '整條單一迴路斷路（電流變為 0 mA），LED 2 也會立刻熄滅',
+          'LED 2 會開始閃爍'
+        ],
+        ans: 2,
+        exp: '串聯電路中所有元件共用「唯一一條電流路徑」，流經各處的電流完全相等；只要其中任何一顆 LED 拔除斷路或極性反接，整條迴路電流立刻歸零，兩顆 LED 全部熄滅。'
+      },
+      {
+        topic: '並聯電路獨立支路',
+        q: '兩條各有「330Ω 電阻＋LED」的支路以「並聯」接在 6V 電池上，若將支路 1 的 LED 拔除，會出現何種現象？',
+        options: [
+          '支路 2 也跟著一起熄滅，總電流歸零',
+          '支路 2 依然維持獨立封閉迴路照常發亮，總電流下降為只剩支路 2 的電流',
+          '支路 2 的電壓瞬間變成 12V 而燒毀',
+          '兩條支路都會熄滅，且電池會短路'
+        ],
+        ans: 1,
+        exp: '並聯電路中每條支路各自直接跨接在 6V 電源兩端（等壓分流，I總 = I1 + I2），彼此互不干擾。拔除支路 1 後，I1 = 0 mA，支路 2 仍保持完整封閉迴路照常發亮。'
+      },
+      {
+        topic: '電解電容極性與安全',
+        q: '實作使用 1000µF 電解電容時，外殼上印有「白色條紋與 − 號」的短腳應接在哪裡？若接反有何危險？',
+        options: [
+          '應接在負極(−)；若正負極接反會導致電容發熱、鼓脹甚至爆裂',
+          '應接在正極(+)；接反只是儲電量變少而已',
+          '電解電容沒有正負極之分，哪一端接正負極都可以',
+          '應接在開關上；接反會讓 LED 變換顏色'
+        ],
+        ans: 0,
+        exp: '電解電容是有極性元件！外殼白色條紋並印有「−」號的短腳為負極(−)，必須接在電路負極側；深色長腳為正極(+)。實作中嚴禁接反，否則內部化學反應會造成劇烈發熱甚至爆裂。'
+      },
+      {
+        topic: '電容器充放電原理',
+        q: '在電容器充放電實驗中，充飽電後將開關切到「放電」使電池完全斷開，為何 LED 仍能發亮且慢慢變暗？',
+        options: [
+          '因為電池透過空氣無線供電給 LED',
+          '因為電阻內部儲存了大量的電力',
+          '電容將先前儲存的電荷當作臨時電源，電流由電容(+)流出經電阻與 LED 回電容(−)，隨電量消耗而漸暗',
+          '因為 LED 本身不需要電流就會自己發光'
+        ],
+        ans: 2,
+        exp: '充電時電池將電能儲存在 1000µF 電容中；切至放電後電池已斷開，改由電容正極(+)釋放電流經限流電阻與 LED 回到電容負極(−)，隨著電容電壓逐漸下降，LED 亮度也慢慢變暗直到熄滅。'
+      }
+    ];
+
+    // ==================== GLOBAL STATE ====================
+    const state = {
+      unit: 'basic', // 'basic' | 'series' | 'parallel' | 'capacitor' | 'quiz'
+      viewMode: 'both',
+      wiredSteps: {
+        basic: new Set(['w1', 'w2', 'w3', 'w4']),
+        series: new Set(['w1', 'w2', 'w3', 'w4']),
+        parallel: new Set(['w1', 'w2', 'w3', 'w4']),
+        capacitor: new Set(['w1', 'w2', 'w3', 'w4'])
+      },
+      switchOn: false,
+      ledReversed: false,
+      led1Broken: false,
+      capMode: 'idle',
+      capVolt: 0,
+      capReversed: false,
+      capTimer: null,
+      // Quiz state
+      quizQuestions: [],
+      quizIdx: 0,
+      quizAnswers: [], // array of selected option indices (null if unanswered)
+      quizSubmitted: false,
+      reviewIdx: 0
+    };
+
+    // ==================== HELPERS ====================
+    let toastTimer = null;
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.className = `absolute bottom-7 left-1/2 -translate-x-1/2 z-50 px-7 py-3.5 rounded-2xl shadow-2xl text-[20px] font-black text-white border-2 ${
+        isErr ? 'bg-rose-700 border-rose-400' : 'bg-slate-900 border-slate-600'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function isClosedLoop(unit = state.unit) {
+      if (!UNITS[unit]) return false;
+      return state.wiredSteps[unit].size === UNITS[unit].steps.length;
+    }
+
+    function hasWire(id) {
+      if (!state.wiredSteps[state.unit]) return false;
+      return state.wiredSteps[state.unit].has(id);
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // ==================== QUIZ ENGINE ====================
+    function resetQuiz(shuffle = true) {
+      state.quizQuestions = shuffle ? shuffleArray(QUIZ_BANK) : [...QUIZ_BANK];
+      state.quizIdx = 0;
+      state.quizAnswers = new Array(state.quizQuestions.length).fill(null);
+      state.quizSubmitted = false;
+      state.reviewIdx = 0;
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const playPanel = document.getElementById('quizPlayPanel');
+      const resultPanel = document.getElementById('quizResultPanel');
+
+      if (!state.quizSubmitted) {
+        playPanel.classList.remove('hidden');
+        resultPanel.classList.add('hidden');
+
+        const qObj = state.quizQuestions[state.quizIdx];
+        const total = state.quizQuestions.length;
+        const answeredCount = state.quizAnswers.filter(a => a !== null).length;
+
+        document.getElementById('quizCounterBadge').textContent = `第 ${state.quizIdx + 1} / ${total} 題`;
+        document.getElementById('quizTopicPill').textContent = `📌 ${qObj.topic}`;
+        document.getElementById('quizAnsweredCount').textContent = `已作答：${answeredCount} / ${total} 題`;
+        document.getElementById('quizQuestionText').textContent = `${state.quizIdx + 1}. ${qObj.q}`;
+
+        // Progress dots
+        const dotsBox = document.getElementById('quizProgressDots');
+        dotsBox.innerHTML = '';
+        state.quizQuestions.forEach((_, idx) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          const isCur = idx === state.quizIdx;
+          const isAns = state.quizAnswers[idx] !== null;
+          dot.className = `w-10 h-10 rounded-full text-[16px] font-black transition border-2 ${
+            isCur ? 'bg-sky-700 text-white border-sky-400 scale-110 shadow'
+            : isAns ? 'bg-emerald-100 text-emerald-900 border-emerald-400 hover:bg-emerald-200'
+            : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200'
+          }`;
+          dot.textContent = idx + 1;
+          dot.addEventListener('click', () => {
+            state.quizIdx = idx;
+            renderQuiz();
+          });
+          dotsBox.appendChild(dot);
+        });
+
+        // 4 Options
+        const letters = ['A', 'B', 'C', 'D'];
+        const optGrid = document.getElementById('quizOptionsGrid');
+        optGrid.innerHTML = '';
+        qObj.options.forEach((optText, i) => {
+          const selected = state.quizAnswers[state.quizIdx] === i;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `w-full text-left p-6 rounded-2xl border-2 transition flex items-center gap-5 min-h-[124px] ${
+            selected
+              ? 'bg-sky-50 border-sky-600 text-sky-950 shadow-md ring-2 ring-sky-400'
+              : 'bg-slate-50 hover:bg-sky-50/60 border-slate-200 text-slate-800'
+          }`;
+          btn.innerHTML = `
+            <span class="w-12 h-12 rounded-2xl text-[22px] font-black inline-flex items-center justify-center shrink-0 ${
+              selected ? 'bg-sky-700 text-white' : 'bg-white border-2 border-slate-300 text-slate-700'
+            }">${letters[i]}</span>
+            <span class="text-[22px] font-bold leading-snug">${optText}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.quizAnswers[state.quizIdx] = i;
+            renderQuiz();
+          });
+          optGrid.appendChild(btn);
+        });
+
+        // Nav buttons
+        document.getElementById('quizPrevBtn').disabled = state.quizIdx === 0;
+        const nextBtn = document.getElementById('quizNextBtn');
+        nextBtn.classList.toggle('hidden', state.quizIdx === total - 1);
+      } else {
+        playPanel.classList.add('hidden');
+        resultPanel.classList.remove('hidden');
+
+        const total = state.quizQuestions.length;
+        let correctCount = 0;
+        state.quizQuestions.forEach((q, idx) => {
+          if (state.quizAnswers[idx] === q.ans) correctCount++;
+        });
+        const score = Math.round((correctCount / total) * 100);
+        document.getElementById('quizScoreBig').textContent = `${score} 分`;
+
+        let rank = '', comment = '';
+        if (score === 100) {
+          rank = '🏆 傳說級電路大師';
+          comment = '滿分 100！封閉迴路、零件極性與串並聯全數秒殺，你根本是自帶三用電表的科技天才！⚡';
+        } else if (score === 90) {
+          rank = '⚡ 黃金電流特攻隊';
+          comment = '90 分超高水準！只差臨門一腳就滿分，快看錯題把最後一顆螺絲鎖緊，下輪一定破百！🔥';
+        } else if (score >= 80) {
+          rank = '🔧 閃亮亮接線達人';
+          comment = '80 分超讚！LED 在你手上亮得超穩，複習一下錯題詳解，很快就能解鎖滿分稱號！💡';
+        } else if (score >= 60) {
+          rank = '🔋 充飽電見習工程師';
+          comment = '成功及格過關！基本迴路已經接通，看過右側詳解幫大腦充飽電，再挑戰一次衝破 80 分！✨';
+        } else if (score >= 40) {
+          rank = '⚠️ 微接觸不良冒險者';
+          comment = '哎呀，電路有點接觸不良喔！別灰心，點左側紅字錯題看詳解，或回模擬器接線一次馬上逆轉勝！🛠️';
+        } else {
+          rank = '🔌 斷路重連挑戰者';
+          comment = '只是開關還沒閉合而已！記住「電池、LED、電解電容有極性」，看過詳解馬上滿血復活！🚀';
+        }
+        document.getElementById('quizRankBadge').textContent = rank;
+        document.getElementById('quizScoreSummary').textContent = `答對 ${correctCount} / ${total} 題`;
+        document.getElementById('quizScoreComment').textContent = comment;
+
+        // Left 10-question grid
+        const letters = ['A', 'B', 'C', 'D'];
+        const listBox = document.getElementById('reviewGridList');
+        listBox.innerHTML = '';
+        state.quizQuestions.forEach((q, idx) => {
+          const userAns = state.quizAnswers[idx];
+          const isOk = userAns === q.ans;
+          const isCur = idx === state.reviewIdx;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `w-full h-full text-left px-3.5 py-2 rounded-2xl border-2 transition flex flex-col justify-center ${
+            isCur
+              ? (isOk ? 'bg-emerald-100 border-emerald-600 ring-2 ring-emerald-400' : 'bg-rose-100 border-rose-600 ring-2 ring-rose-400')
+              : (isOk ? 'bg-emerald-50/70 hover:bg-emerald-100/70 border-emerald-200' : 'bg-rose-50/70 hover:bg-rose-100/70 border-rose-200')
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[16px] font-black text-slate-900">第 ${idx + 1} 題｜${q.topic}</span>
+              <span class="px-2 py-0.5 rounded-lg text-[13px] font-black shrink-0 ${isOk ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${isOk ? '✓ 對' : '✕ 錯'}</span>
+            </div>
+            <div class="text-[15px] font-bold mt-1 ${isOk ? 'text-emerald-900' : 'text-rose-900'}">
+              你的答案：${userAns !== null ? letters[userAns] : '未答'}　｜　正解：${letters[q.ans]}
+            </div>
+          `;
+          card.addEventListener('click', () => {
+            state.reviewIdx = idx;
+            renderQuiz();
+          });
+          listBox.appendChild(card);
+        });
+
+        // Right Spotlight Panel
+        const curQ = state.quizQuestions[state.reviewIdx];
+        const curUser = state.quizAnswers[state.reviewIdx];
+        const curOk = curUser === curQ.ans;
+        document.getElementById('revQNumBadge').textContent = `第 ${state.reviewIdx + 1} / ${total} 題`;
+        document.getElementById('revTopicBadge').textContent = curQ.topic;
+        const statusEl = document.getElementById('revStatusBadge');
+        statusEl.textContent = curOk ? '✓ 本題答對' : `✕ 本題答錯（正解：${letters[curQ.ans]}）`;
+        statusEl.className = `px-4 py-1 rounded-full text-[18px] font-black ${
+          curOk ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-rose-100 text-rose-800 border border-rose-300'
+        }`;
+        document.getElementById('revQuestionStem').textContent = `${state.reviewIdx + 1}. ${curQ.q}`;
+
+        const revOptBox = document.getElementById('revOptionsList');
+        revOptBox.innerHTML = '';
+        curQ.options.forEach((optText, i) => {
+          const isAns = i === curQ.ans;
+          const isPicked = i === curUser;
+          let cls = 'bg-slate-50 border-slate-200 text-slate-700';
+          let tag = '';
+          if (isAns) {
+            cls = 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-1 ring-emerald-400';
+            tag = '<span class="ml-auto px-2 py-0.5 rounded bg-emerald-600 text-white text-[13px] font-black shrink-0">✓ 正解</span>';
+          } else if (isPicked && !isAns) {
+            cls = 'bg-rose-50 border-rose-500 text-rose-950';
+            tag = '<span class="ml-auto px-2 py-0.5 rounded bg-rose-600 text-white text-[13px] font-black shrink-0">✕ 你選的</span>';
+          }
+          const div = document.createElement('div');
+          div.className = `p-3.5 rounded-2xl border-2 flex items-center gap-3 ${cls}`;
+          div.innerHTML = `
+            <span class="w-9 h-9 rounded-xl text-[17px] font-black inline-flex items-center justify-center shrink-0 ${
+              isAns ? 'bg-emerald-600 text-white' : isPicked ? 'bg-rose-600 text-white' : 'bg-white border border-slate-300 text-slate-700'
+            }">${letters[i]}</span>
+            <span class="text-[17.5px] font-bold leading-snug">${optText}</span>
+            ${tag}
+          `;
+          revOptBox.appendChild(div);
+        });
+
+        document.getElementById('revExplanationText').textContent = curQ.exp;
+        document.getElementById('revPrevBtn').disabled = state.reviewIdx === 0;
+        document.getElementById('revNextBtn').disabled = state.reviewIdx === total - 1;
+      }
+    }
+
+    // ==================== PHYSICS ENGINE ====================
+    function computePhysics() {
+      const V = 6.0;
+      const R = 330;
+      const Vled = 2.0;
+      const closed = isClosedLoop();
+
+      if (state.unit === 'basic') {
+        const lit = closed && state.switchOn && !state.ledReversed && !state.led1Broken;
+        const i = lit ? ((V - Vled) / R) * 1000 : 0;
+        return {
+          lit1: lit, lit2: false, iTotal: i, i1: i, i2: 0,
+          flow1: lit, flow2: false,
+          obs: !closed ? '🔌 尚未接滿 4 條導線，無法形成封閉迴路！請點擊左側步驟完成接線。'
+            : !state.switchOn ? '✅ 封閉迴路已完成！目前開關為斷開(OFF)，請按上方綠色按鈕通電。'
+            : state.led1Broken ? '❌ LED 已拔除形成斷路，電流 I = 0 mA，無法發亮。'
+            : state.ledReversed ? '⚠️ LED 極性接反（短腳−接正電）！單向導電阻斷電流（I = 0 mA）不亮！'
+            : `🎉 迴路導通！電池(+) ➔ 開關 ➔ 電阻(4V) ➔ LED(2V) ➔ 電池(−)，電流 I = ${i.toFixed(1)} mA。`
+        };
+      }
+
+      if (state.unit === 'series') {
+        const lit = closed && state.switchOn && !state.ledReversed && !state.led1Broken;
+        const i = lit ? ((V - Vled * 2) / R) * 1000 : 0;
+        return {
+          lit1: lit, lit2: lit, iTotal: i, i1: i, i2: i,
+          flow1: lit, flow2: lit,
+          obs: !closed ? '🔌 請完成 4 步驟串聯接線，留意步驟 3「LED 1 短腳(−) 接 LED 2 長腳(+)」！'
+            : !state.switchOn ? '✅ 串聯迴路已完成！閉合開關即可觀察雙 LED 串聯發亮與分壓。'
+            : state.led1Broken ? '❌ 串聯驗證：拔除 LED 1 後整條路徑斷路（I = 0 mA），LED 2 也熄滅！'
+            : state.ledReversed ? '⚠️ 串聯驗證：只要其中一顆 LED 反接，單一迴路即阻斷（I = 0 mA）全滅！'
+            : `🎉 串聯導通！兩顆 LED 各 2V、電阻分壓 2V，全迴路電流相等 I = ${i.toFixed(1)} mA。`
+        };
+      }
+
+      if (state.unit === 'parallel') {
+        const lit1 = closed && state.switchOn && !state.ledReversed && !state.led1Broken;
+        const lit2 = closed && state.switchOn;
+        const i1 = lit1 ? ((V - Vled) / R) * 1000 : 0;
+        const i2 = lit2 ? ((V - Vled) / R) * 1000 : 0;
+        return {
+          lit1, lit2, iTotal: i1 + i2, i1, i2,
+          flow1: lit1, flow2: lit2,
+          obs: !closed ? '🔌 請依序接通支路 1 與支路 2，並將兩支路負極皆接回電池(−)！'
+            : !state.switchOn ? '✅ 並聯雙支路已接妥！通電後可測試「拔除」或「反接」LED 1 觀察支路 2。'
+            : (state.led1Broken || state.ledReversed) ? `✅ 並聯驗證：支路 1 ${state.led1Broken ? '斷路' : '反接'}（I1=0），但支路 2 獨立封閉照常亮（I總 = ${i2.toFixed(1)} mA）！`
+            : `🎉 並聯導通！各支路皆 6V，I1 = ${i1.toFixed(1)} mA、I2 = ${i2.toFixed(1)} mA，I總 = ${(i1 + i2).toFixed(1)} mA。`
+        };
+      }
+
+      const chargeLoopReady = hasWire('w1') && hasWire('w2');
+      const dischargeLoopReady = hasWire('w2') && hasWire('w3') && hasWire('w4');
+      const charging = chargeLoopReady && state.capMode === 'charge' && !state.capReversed && state.capVolt < 5.95;
+      const discharging = dischargeLoopReady && state.capMode === 'discharge' && !state.capReversed && state.capVolt > 1.85;
+      const iDis = discharging ? ((state.capVolt - 1.8) / R) * 1000 : 0;
+      return {
+        lit1: discharging, lit2: false, iTotal: iDis,
+        charging, discharging,
+        obs: !closed ? '🔌 請先接妥充電與放電迴路，留意電容白色「−」條紋端必須接負極！'
+          : state.capReversed ? '🚨 危險警示！電解電容接反會劇烈發熱甚至爆裂，請立即恢復正確極性！'
+          : state.capMode === 'charge' ? `⚡ 充電中！電池(+)將電荷存進電容(+)（目前 ${state.capVolt.toFixed(2)}V），充飽請切「放電」。`
+          : state.capMode === 'discharge' && state.capVolt > 1.85 ? `💡 放電中（電池斷開）！電容(+)放出電流點亮 LED 並漸暗（${state.capVolt.toFixed(2)}V，I=${iDis.toFixed(1)}mA）。`
+          : '🔋 電容電量已放完！請再次點擊「切至充電」重新儲電。'
+      };
+    }
+
+    function startCapLoop() {
+      clearInterval(state.capTimer);
+      state.capTimer = setInterval(() => {
+        if (state.unit !== 'capacitor') return;
+        const chargeOk = hasWire('w1') && hasWire('w2') && !state.capReversed;
+        const dischargeOk = hasWire('w2') && hasWire('w3') && hasWire('w4') && !state.capReversed;
+
+        let changed = false;
+        if (state.capMode === 'charge' && chargeOk && state.capVolt < 6.0) {
+          state.capVolt = Math.min(6.0, state.capVolt + 0.35);
+          changed = true;
+        } else if (state.capMode === 'discharge' && dischargeOk && state.capVolt > 0.05) {
+          state.capVolt = Math.max(0, state.capVolt * 0.915 - 0.04);
+          changed = true;
+        }
+        if (changed) renderAll();
+      }, 130);
+    }
+
+    // ==================== SVG RENDERERS: PHYSICAL & SCHEMATIC (LARGE CLASSROOM FONTS) ====================
+    function renderPhysicalSvg(phys) {
+      const u = state.unit;
+      let html = `
+        <defs>
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0 1 L10 5 L0 9 z" fill="#0284c7" />
+          </marker>
+          <marker id="arrEmerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0 1 L10 5 L0 9 z" fill="#059669" />
+          </marker>
+        </defs>
+      `;
+
+      const physBattery = (x, y) => `
+        <g transform="translate(${x}, ${y})">
+          <rect x="-4" y="0" width="84" height="108" rx="10" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+          <rect x="-4" y="0" width="84" height="30" rx="8" fill="#d97706"/>
+          <text x="38" y="21" text-anchor="middle" font-size="14" fill="#fff" font-weight="900">6V 電池盒</text>
+          <circle cx="38" cy="4" r="5" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+          <text x="38" y="50" text-anchor="middle" font-size="13.5" fill="#fca5a5" font-weight="900">+ 紅線正極</text>
+          <text x="38" y="70" text-anchor="middle" font-size="11.5" fill="#cbd5e1" font-weight="bold">（有極性）</text>
+          <text x="38" y="93" text-anchor="middle" font-size="13.5" fill="#93c5fd" font-weight="900">− 黑線負極</text>
+          <circle cx="38" cy="108" r="5" fill="#0f172a" stroke="#fff" stroke-width="1.5"/>
+        </g>
+      `;
+
+      const physSwitch = (x, y, on) => `
+        <g transform="translate(${x}, ${y})">
+          <rect x="0" y="0" width="72" height="44" rx="8" fill="#334155" stroke="#0f172a" stroke-width="2"/>
+          <circle cx="0" cy="22" r="5" fill="#64748b" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="72" cy="22" r="5" fill="#64748b" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="18" cy="24" r="3.5" fill="#f8fafc"/>
+          <circle cx="54" cy="24" r="3.5" fill="#f8fafc"/>
+          <line x1="18" y1="24" x2="54" y2="${on ? 24 : 10}" stroke="${on ? '#4ade80' : '#f87171'}" stroke-width="4" stroke-linecap="round"/>
+          <text x="36" y="-8" text-anchor="middle" font-size="13" fill="#0f172a" font-weight="900">開關（無極性）</text>
+          <text x="36" y="60" text-anchor="middle" font-size="12.5" fill="${on ? '#15803d' : '#b91c1c'}" font-weight="900">${on ? '通路 ON' : '斷路 OFF'}</text>
+        </g>
+      `;
+
+      const physResistor = (x, y, label = '330Ω 電阻') => `
+        <g transform="translate(${x}, ${y})">
+          <line x1="0" y1="14" x2="86" y2="14" stroke="#64748b" stroke-width="3.5"/>
+          <circle cx="0" cy="14" r="4" fill="#475569"/>
+          <circle cx="86" cy="14" r="4" fill="#475569"/>
+          <rect x="14" y="2" width="58" height="24" rx="7" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+          <rect x="24" y="2" width="6" height="24" fill="#f97316"/>
+          <rect x="35" y="2" width="6" height="24" fill="#f97316"/>
+          <rect x="46" y="2" width="6" height="24" fill="#92400e"/>
+          <rect x="60" y="2" width="4" height="24" fill="#eab308"/>
+          <text x="43" y="-7" text-anchor="middle" font-size="13" fill="#92400e" font-weight="900">${label}</text>
+          <text x="43" y="42" text-anchor="middle" font-size="11.5" fill="#059669" font-weight="900">無極性</text>
+        </g>
+      `;
+
+      const physLed = (x, y, lit, color, title, reversed = false, broken = false) => {
+        if (broken) {
+          return `<g transform="translate(${x}, ${y})">
+            <rect x="-14" y="-12" width="84" height="62" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 3" stroke-width="2"/>
+            <text x="28" y="24" text-anchor="middle" font-size="13" fill="#b91c1c" font-weight="900">${title} 已拔除</text>
+          </g>`;
+        }
+        const leftIsPlus = !reversed;
+        return `<g transform="translate(${x}, ${y})">
+          <line x1="14" y1="24" x2="14" y2="${leftIsPlus ? 54 : 44}" stroke="#475569" stroke-width="3.2"/>
+          <line x1="38" y1="24" x2="38" y2="${leftIsPlus ? 44 : 54}" stroke="#475569" stroke-width="3.2"/>
+          <circle cx="14" cy="${leftIsPlus ? 54 : 44}" r="4.2" fill="${leftIsPlus ? '#dc2626' : '#0f172a'}"/>
+          <circle cx="38" cy="${leftIsPlus ? 44 : 54}" r="4.2" fill="${leftIsPlus ? '#0f172a' : '#dc2626'}"/>
+          ${lit ? `<circle cx="26" cy="14" r="32" fill="${color}" opacity="0.4"/>` : ''}
+          <path d="M10 26 L10 10 A16 16 0 0 1 42 10 L42 26 Z" fill="${lit ? color : '#94a3b8'}" stroke="#1e293b" stroke-width="2.2"/>
+          <text x="26" y="-12" text-anchor="middle" font-size="13" fill="#0f172a" font-weight="900">${title}${reversed ? '(反接!)' : ''}</text>
+          <text x="7" y="43" text-anchor="end" font-size="12.5" fill="${leftIsPlus ? '#dc2626' : '#334155'}" font-weight="900">${leftIsPlus ? '長+' : '短−'}</text>
+          <text x="45" y="43" text-anchor="start" font-size="12.5" fill="${leftIsPlus ? '#334155' : '#dc2626'}" font-weight="900">${leftIsPlus ? '短−' : '長+'}</text>
+        </g>`;
+      };
+
+      const drawWire = (id, d, color, showFlow, flowColor = '#0284c7') => {
+        if (!hasWire(id)) {
+          return `<path d="${d}" fill="none" stroke="#cbd5e1" stroke-width="3.2" stroke-dasharray="5 5"/>`;
+        }
+        return `
+          <path d="${d}" fill="none" stroke="${color}" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+          ${showFlow ? `<path d="${d}" fill="none" stroke="${flowColor}" stroke-width="3.2" class="flow-active" marker-mid="url(#arrBlue)"/>` : ''}
+        `;
+      };
+
+      if (u === 'basic') {
+        html += drawWire('w1', 'M68 106 L68 62 L144 62', '#dc2626', phys.flow1);
+        html += drawWire('w2', 'M216 62 L272 62', '#f59e0b', phys.flow1);
+        html += drawWire('w3', 'M358 62 L404 62 L404 176 L444 176', '#2563eb', phys.flow1);
+        html += drawWire('w4', 'M468 166 L468 268 L68 268 L68 214', '#0f172a', phys.flow1);
+        html += physBattery(30, 106);
+        html += physSwitch(144, 40, state.switchOn);
+        html += physResistor(272, 48, '330Ω 限流電阻');
+        html += physLed(430, 122, phys.lit1, '#ef4444', '紅光 LED', state.ledReversed, state.led1Broken);
+        if (phys.flow1) {
+          html += `<text x="280" y="298" text-anchor="middle" font-size="14" fill="#0369a1" font-weight="900">⬅ 電流由 LED 短腳(−) 沿黑線回電池負極(−)，形成封閉迴路！</text>`;
+        }
+      } else if (u === 'series') {
+        html += drawWire('w1', 'M68 106 L68 58 L124 58 M196 58 L234 58', '#dc2626', phys.flow1);
+        html += drawWire('w2', 'M320 58 L338 58 L338 114 L374 114', '#f59e0b', phys.flow1);
+        html += drawWire('w3', 'M398 104 L408 104 L408 178 L434 178', '#2563eb', phys.flow1);
+        html += drawWire('w4', 'M458 168 L458 268 L68 268 L68 214', '#0f172a', phys.flow1);
+        html += physBattery(30, 106);
+        html += physSwitch(124, 36, state.switchOn);
+        html += physResistor(234, 44, '330Ω 電阻');
+        html += physLed(360, 60, phys.lit1, '#ef4444', 'LED 1 (紅)', state.ledReversed, state.led1Broken);
+        html += physLed(420, 124, phys.lit2, '#f59e0b', 'LED 2 (黃)', false, false);
+        html += `<text x="290" y="298" text-anchor="middle" font-size="13.5" fill="#334155" font-weight="900">串聯要訣：LED 1 短腳(−) ➔ 接 LED 2 長腳(+)，電流只有一條路！</text>`;
+      } else if (u === 'parallel') {
+        html += drawWire('w1', 'M68 106 L68 58 L128 58 M200 58 L236 58', '#dc2626', phys.flow1 || phys.flow2);
+        html += drawWire('w2', 'M236 58 L266 58 M352 58 L378 58 L378 96 L414 96', '#f59e0b', phys.flow1);
+        html += drawWire('w3', 'M236 58 L236 188 L266 188 M352 188 L378 188 L378 222 L414 222', '#2563eb', phys.flow2);
+        html += drawWire('w4', 'M438 86 L496 86 L496 276 L68 276 L68 214 M438 212 L496 212', '#0f172a', phys.flow1 || phys.flow2);
+        html += physBattery(30, 106);
+        html += physSwitch(128, 36, state.switchOn);
+        html += `<circle cx="236" cy="58" r="5.5" fill="#dc2626"/><text x="236" y="42" text-anchor="middle" font-size="12" fill="#b91c1c" font-weight="900">分流點</text>`;
+        html += physResistor(266, 44, 'R1 330Ω');
+        html += physLed(400, 42, phys.lit1, '#ef4444', '支路1 LED', state.ledReversed, state.led1Broken);
+        html += physResistor(266, 174, 'R2 330Ω');
+        html += physLed(400, 168, phys.lit2, '#10b981', '支路2 LED', false, false);
+        html += `<text x="285" y="302" text-anchor="middle" font-size="13.5" fill="#0f766e" font-weight="900">並聯要訣：兩條獨立支路各自接回負極，互不影響！</text>`;
+      } else if (u === 'capacitor') {
+        const cFlow = phys.charging;
+        const dFlow = phys.discharging;
+        html += drawWire('w1', 'M68 106 L68 54 L180 54 M250 68 L250 118', '#dc2626', cFlow, '#0284c7');
+        html += drawWire('w2', 'M250 214 L250 268 L68 268 L68 214', '#0f172a', cFlow, '#0284c7');
+        html += drawWire('w3', 'M292 54 L334 54 M420 54 L434 54 L434 168 L468 168', '#059669', dFlow, '#10b981');
+        html += drawWire('w4', 'M492 158 L492 268 L250 268', '#0f172a', dFlow, '#10b981');
+
+        html += physBattery(30, 106);
+        html += `
+          <g transform="translate(180, 30)">
+            <rect x="0" y="0" width="112" height="46" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+            <circle cx="14" cy="24" r="4.2" fill="#f87171"/>
+            <circle cx="98" cy="24" r="4.2" fill="#34d399"/>
+            <circle cx="70" cy="38" r="4.2" fill="#fde047"/>
+            <line x1="70" y1="38" x2="${state.capMode === 'charge' ? 14 : state.capMode === 'discharge' ? 98 : 70}" y2="${state.capMode === 'idle' ? 12 : 24}" stroke="#fde047" stroke-width="3.8" stroke-linecap="round"/>
+            <text x="56" y="-8" text-anchor="middle" font-size="12.5" fill="#0f172a" font-weight="900">充／放電切換開關</text>
+            <text x="16" y="15" font-size="11" fill="#fca5a5" font-weight="900">充電</text>
+            <text x="76" y="15" font-size="11" fill="#6ee7b7" font-weight="900">放電</text>
+          </g>
+        `;
+        const rev = state.capReversed;
+        html += `
+          <g transform="translate(216, 118)">
+            <line x1="34" y1="0" x2="34" y2="96" stroke="#475569" stroke-width="3.5"/>
+            <rect x="0" y="10" width="68" height="76" rx="8" fill="${rev ? '#dc2626' : '#1e3a8a'}" stroke="#0f172a" stroke-width="2"/>
+            <rect x="0" y="${rev ? 10 : 60}" width="68" height="26" rx="5" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>
+            <text x="34" y="${rev ? 28 : 78}" text-anchor="middle" font-size="12" fill="#0f172a" font-weight="900">− 負極色帶</text>
+            <text x="34" y="${rev ? 56 : 31}" text-anchor="middle" font-size="12.5" fill="#fca5a5" font-weight="900">+ 正極</text>
+            <text x="34" y="${rev ? 76 : 50}" text-anchor="middle" font-size="11.5" fill="#93c5fd" font-weight="900">1000µF</text>
+            ${rev ? `<text x="34" y="112" text-anchor="middle" font-size="13" fill="#dc2626" font-weight="900">⚠ 極性接反危險!</text>` : ''}
+          </g>
+        `;
+        html += physResistor(334, 40, '330Ω 電阻');
+        html += physLed(454, 114, phys.lit1, '#10b981', '綠光 LED', false, false);
+        html += `<text x="285" y="300" text-anchor="middle" font-size="13.5" fill="#0369a1" font-weight="900">${cFlow ? '⚡ 充電中：電流由電池(+)流入電容(+)儲電' : dFlow ? '💡 放電中：電池已斷開，由電容(+)流出點亮 LED！' : '請先按「充電」儲電，再切「放電」點亮 LED'}</text>`;
+      }
+
+      document.getElementById('physSvg').innerHTML = html;
+    }
+
+    function renderSchematicSvg(phys) {
+      const u = state.unit;
+      let html = `
+        <defs>
+          <marker id="arrSchem" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M0 1 L10 5 L0 9 z" fill="#38bdf8" />
+          </marker>
+        </defs>
+      `;
+
+      const sWire = (id, d, flow, color = '#38bdf8') => {
+        if (!hasWire(id)) return `<path d="${d}" fill="none" stroke="#334155" stroke-width="2.8" stroke-dasharray="5 5"/>`;
+        return `
+          <path d="${d}" fill="none" stroke="#94a3b8" stroke-width="3.2" stroke-linejoin="round"/>
+          ${flow ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="3.2" class="flow-active" marker-mid="url(#arrSchem)"/>` : ''}
+        `;
+      };
+
+      const sBattery = (x, y) => `
+        <g transform="translate(${x}, ${y})">
+          <line x1="0" y1="0" x2="0" y2="28" stroke="#e2e8f0" stroke-width="2.8"/>
+          <line x1="-20" y1="28" x2="20" y2="28" stroke="#f87171" stroke-width="3.4"/>
+          <line x1="-11" y1="42" x2="11" y2="42" stroke="#93c5fd" stroke-width="5.5"/>
+          <line x1="0" y1="42" x2="0" y2="70" stroke="#e2e8f0" stroke-width="2.8"/>
+          <text x="-34" y="33" font-size="16" fill="#f87171" font-weight="900">+</text>
+          <text x="-34" y="50" font-size="17" fill="#93c5fd" font-weight="900">−</text>
+          <text x="26" y="40" font-size="14" fill="#fde047" font-weight="900">6V</text>
+        </g>
+      `;
+
+      const sSwitch = (x, y, on) => `
+        <g transform="translate(${x}, ${y})">
+          <circle cx="0" cy="0" r="4.5" fill="#f8fafc"/>
+          <circle cx="48" cy="0" r="4.5" fill="#f8fafc"/>
+          <line x1="0" y1="0" x2="48" y2="${on ? 0 : -20}" stroke="${on ? '#4ade80' : '#f87171'}" stroke-width="3.5"/>
+          <text x="24" y="-24" text-anchor="middle" font-size="14" fill="#e2e8f0" font-weight="900">SW</text>
+        </g>
+      `;
+
+      const sResistor = (x, y, lbl = '330Ω') => `
+        <g transform="translate(${x}, ${y})">
+          <path d="M0 0 L8 0 L13 -11 L21 11 L29 -11 L37 11 L45 -11 L51 0 L60 0" fill="none" stroke="#fde68a" stroke-width="3" stroke-linejoin="round"/>
+          <text x="30" y="-18" text-anchor="middle" font-size="14" fill="#fde68a" font-weight="900">${lbl}</text>
+        </g>
+      `;
+
+      const sResistorVert = (x, y, lbl = '330Ω') => `
+        <g transform="translate(${x}, ${y})">
+          <path d="M0 0 L0 6 L-10 11 L10 18 L-10 25 L10 32 L-10 39 L0 44 L0 50" fill="none" stroke="#fde68a" stroke-width="2.8" stroke-linejoin="round"/>
+          <text x="16" y="30" font-size="13.5" fill="#fde68a" font-weight="900">${lbl}</text>
+        </g>
+      `;
+
+      const sLedVert = (x, y, lit, color, lbl, rev = false, brk = false) => {
+        if (brk) {
+          return `<g transform="translate(${x}, ${y})"><text x="0" y="5" text-anchor="middle" font-size="14" fill="#f87171" font-weight="900">✕ 斷路</text></g>`;
+        }
+        return `<g transform="translate(${x}, ${y})">
+          ${lit ? `<circle cx="0" cy="0" r="26" fill="${color}" opacity="0.34"/>` : ''}
+          ${rev
+            ? `<polygon points="-13,13 13,13 0,-11" fill="${lit ? color : '#475569'}" stroke="#f8fafc" stroke-width="2.2"/>
+               <line x1="-14" y1="-11" x2="14" y2="-11" stroke="#f8fafc" stroke-width="3"/>`
+            : `<polygon points="-13,-11 13,-11 0,13" fill="${lit ? color : '#475569'}" stroke="#f8fafc" stroke-width="2.2"/>
+               <line x1="-14" y1="13" x2="14" y2="13" stroke="#f8fafc" stroke-width="3"/>`
+          }
+          <path d="M17 -4 L27 -14 M19 6 L29 -4" stroke="${lit ? '#fde047' : '#64748b'}" stroke-width="2.2" stroke-linecap="round"/>
+          <text x="-28" y="-7" font-size="14.5" fill="${rev ? '#93c5fd' : '#f87171'}" font-weight="900">${rev ? '−' : '+'}</text>
+          <text x="-28" y="18" font-size="14.5" fill="${rev ? '#f87171' : '#93c5fd'}" font-weight="900">${rev ? '+' : '−'}</text>
+          <text x="34" y="5" font-size="13.5" fill="#f1f5f9" font-weight="900">${lbl}</text>
+        </g>`;
+      };
+
+      if (u === 'basic') {
+        html += sWire('w1', 'M90 126 L90 66 L160 66', phys.flow1);
+        html += sWire('w2', 'M208 66 L290 66', phys.flow1);
+        html += sWire('w3', 'M350 66 L440 66 L440 144', phys.flow1);
+        html += sWire('w4', 'M440 172 L440 256 L90 256 L90 196', phys.flow1);
+        html += sBattery(90, 126);
+        html += sSwitch(160, 66, state.switchOn);
+        html += sResistor(290, 66, 'R 330Ω');
+        html += sLedVert(440, 158, phys.lit1, '#ef4444', 'LED', state.ledReversed, state.led1Broken);
+      } else if (u === 'series') {
+        html += sWire('w1', 'M90 126 L90 66 L150 66 M198 66 L260 66', phys.flow1);
+        html += sWire('w2', 'M320 66 L425 66 L425 110', phys.flow1);
+        html += sWire('w3', 'M425 138 L425 182', phys.flow1);
+        html += sWire('w4', 'M425 210 L425 258 L90 258 L90 196', phys.flow1);
+        html += sBattery(90, 126);
+        html += sSwitch(150, 66, state.switchOn);
+        html += sResistor(260, 66, 'R 330Ω');
+        html += sLedVert(425, 124, phys.lit1, '#ef4444', 'LED1(2V)', state.ledReversed, state.led1Broken);
+        html += sLedVert(425, 196, phys.lit2, '#f59e0b', 'LED2(2V)', false, false);
+      } else if (u === 'parallel') {
+        html += sWire('w1', 'M82 126 L82 66 L140 66 M188 66 L246 66', phys.flow1 || phys.flow2);
+        html += sWire('w2', 'M246 66 L292 66 L292 88 M292 138 L292 164', phys.flow1);
+        html += sWire('w3', 'M246 66 L440 66 L440 88 M440 138 L440 164', phys.flow2);
+        html += sWire('w4', 'M292 192 L292 258 L82 258 L82 196 M440 192 L440 258 L292 258', phys.flow1 || phys.flow2);
+        html += sBattery(82, 126);
+        html += sSwitch(140, 66, state.switchOn);
+        html += `<circle cx="246" cy="66" r="5" fill="#38bdf8"/>`;
+        html += sResistorVert(292, 88, 'R1 330Ω');
+        html += sLedVert(292, 178, phys.lit1, '#ef4444', '支路1', state.ledReversed, state.led1Broken);
+        html += sResistorVert(440, 88, 'R2 330Ω');
+        html += sLedVert(440, 178, phys.lit2, '#10b981', '支路2', false, false);
+      } else if (u === 'capacitor') {
+        html += sWire('w1', 'M84 126 L84 66 L194 66 M246 82 L246 142', phys.charging, '#38bdf8');
+        html += sWire('w2', 'M246 176 L246 256 L84 256 L84 196', phys.charging, '#38bdf8');
+        html += sWire('w3', 'M298 66 L346 66 M406 66 L466 66 L466 144', phys.discharging, '#34d399');
+        html += sWire('w4', 'M466 172 L466 256 L246 256', phys.discharging, '#34d399');
+        html += sBattery(84, 126);
+        html += `
+          <circle cx="194" cy="66" r="4.5" fill="#f87171"/>
+          <circle cx="298" cy="66" r="4.5" fill="#34d399"/>
+          <circle cx="246" cy="82" r="4.5" fill="#fde047"/>
+          <line x1="246" y1="82" x2="${state.capMode === 'charge' ? 194 : state.capMode === 'discharge' ? 298 : 246}" y2="${state.capMode === 'idle' ? 50 : 66}" stroke="#fde047" stroke-width="3.5"/>
+          <text x="194" y="48" text-anchor="middle" font-size="13" fill="#fca5a5" font-weight="900">充電端</text>
+          <text x="298" y="48" text-anchor="middle" font-size="13" fill="#6ee7b7" font-weight="900">放電端</text>
+        `;
+        const rev = state.capReversed;
+        html += `
+          <line x1="224" y1="152" x2="268" y2="152" stroke="${rev ? '#93c5fd' : '#f87171'}" stroke-width="3.8"/>
+          <path d="M224 172 Q246 161 268 172" fill="none" stroke="${rev ? '#f87171' : '#93c5fd'}" stroke-width="3.8"/>
+          <text x="206" y="152" font-size="15" fill="${rev ? '#93c5fd' : '#f87171'}" font-weight="900">${rev ? '−' : '+'}</text>
+          <text x="206" y="178" font-size="15" fill="${rev ? '#f87171' : '#93c5fd'}" font-weight="900">${rev ? '+' : '−'}</text>
+          <text x="276" y="166" font-size="13.5" fill="#93c5fd" font-weight="900">C 1000µF</text>
+        `;
+        html += sResistor(346, 66, '330Ω');
+        html += sLedVert(466, 158, phys.lit1, '#10b981', 'LED', false, false);
+      }
+
+      document.getElementById('schemSvg').innerHTML = html;
+    }
+
+    // ==================== MAIN RENDER ====================
+    function switchUnit(unitId) {
+      state.unit = unitId;
+      state.switchOn = false;
+      state.ledReversed = false;
+      state.led1Broken = false;
+      state.capMode = 'idle';
+      state.capReversed = false;
+
+      document.querySelectorAll('.unit-btn').forEach(b => {
+        const isTarget = b.dataset.unit === unitId;
+        if (b.dataset.unit === 'quiz') {
+          b.className = isTarget
+            ? 'unit-btn nav-quiz-active px-3.5 py-2 rounded-xl text-[17.5px] font-black border transition'
+            : 'unit-btn px-3.5 py-2 rounded-xl text-[17.5px] font-black bg-emerald-700/70 hover:bg-emerald-600 text-emerald-50 border border-emerald-500/40 transition';
+        } else {
+          b.className = isTarget
+            ? 'unit-btn nav-active px-3.5 py-2 rounded-xl text-[17.5px] font-black border transition'
+            : 'unit-btn px-3.5 py-2 rounded-xl text-[17.5px] font-black bg-slate-700/60 hover:bg-slate-700 text-slate-100 border border-transparent transition';
+        }
+      });
+
+      const isQuiz = unitId === 'quiz';
+      document.getElementById('simMain').classList.toggle('hidden', isQuiz);
+      document.getElementById('quizMain').classList.toggle('hidden', !isQuiz);
+
+      if (isQuiz) {
+        if (state.quizQuestions.length === 0) resetQuiz(false);
+        else renderQuiz();
+      } else {
+        renderAll();
+      }
+    }
+
+    function renderAll() {
+      if (state.unit === 'quiz') {
+        renderQuiz();
+        return;
+      }
+      const cfg = UNITS[state.unit];
+      const phys = computePhysics();
+      const closed = isClosedLoop();
+
+      document.getElementById('unitTitle').textContent = cfg.title;
+      document.getElementById('unitSubtitle').textContent = cfg.subtitle;
+      document.getElementById('schemNote').innerHTML = cfg.schemNote;
+      document.getElementById('currentReadoutPill').textContent = `I = ${phys.iTotal.toFixed(1)} mA`;
+
+      const loopBadge = document.getElementById('loopStatusBadge');
+      loopBadge.textContent = closed ? '✓ 已完成封閉迴路' : `接線中（${state.wiredSteps[state.unit].size}/${cfg.steps.length}）`;
+      loopBadge.className = `shrink-0 text-[15px] font-black px-3.5 py-0.5 rounded-full border ${
+        closed ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-amber-100 text-amber-900 border-amber-300'
+      }`;
+
+      document.getElementById('physLegend').innerHTML = cfg.legend.map(l => `<span class="px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 font-bold shrink-0">${l}</span>`).join('');
+
+      const grid = document.getElementById('diagramGrid');
+      const pCard = document.getElementById('physCard');
+      const sCard = document.getElementById('schemCard');
+      pCard.classList.toggle('hidden', state.viewMode === 'schem');
+      sCard.classList.toggle('hidden', state.viewMode === 'phys');
+      grid.className = state.viewMode === 'both'
+        ? 'h-[464px] shrink-0 grid grid-cols-2 gap-4 min-h-0'
+        : 'h-[464px] shrink-0 grid grid-cols-1 gap-4 min-h-0';
+
+      const wiredSet = state.wiredSteps[state.unit];
+      document.getElementById('wireStepProgress').textContent = `${wiredSet.size} / ${cfg.steps.length} 條導線已接`;
+      const stepsBox = document.getElementById('wireStepsContainer');
+      stepsBox.innerHTML = '';
+      cfg.steps.forEach((st, idx) => {
+        const done = wiredSet.has(st.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full h-full text-left px-4 rounded-xl border-2 text-[18.5px] font-bold transition flex items-center justify-between gap-3 ${
+          done ? 'bg-emerald-50 border-emerald-300 text-emerald-950' : 'bg-slate-50 hover:bg-sky-50 border-slate-200 text-slate-800'
+        }`;
+        btn.innerHTML = `
+          <span class="flex items-center gap-3 min-w-0">
+            <span class="w-7 h-7 rounded-full text-[15px] font-black inline-flex items-center justify-center shrink-0 ${done ? 'bg-emerald-600 text-white' : 'bg-sky-700 text-white'}">${done ? '✓' : idx + 1}</span>
+            <span class="truncate">${st.label}</span>
+          </span>
+          <span class="text-[15px] shrink-0 font-black ${done ? 'text-emerald-700' : 'text-sky-700'}">${done ? '已接通（可拆）' : '點擊接線 +'}</span>
+        `;
+        btn.addEventListener('click', () => {
+          if (wiredSet.has(st.id)) wiredSet.delete(st.id);
+          else wiredSet.add(st.id);
+          if (wiredSet.size === cfg.steps.length) showToast('🎉 封閉迴路已接通！現在可以切換開關通電觀察電流流向！');
+          renderAll();
+        });
+        stepsBox.appendChild(btn);
+      });
+
+      const isCap = state.unit === 'capacitor';
+      document.getElementById('stdControlPanel').classList.toggle('hidden', isCap);
+      document.getElementById('capControlPanel').classList.toggle('hidden', !isCap);
+
+      if (!isCap) {
+        const swBtn = document.getElementById('mainSwitchBtn');
+        swBtn.textContent = state.switchOn ? '⏻ 斷開開關（切斷電流 OFF）' : '⏻ 閉合開關（通電觀察電流 ON）';
+        swBtn.className = `w-full py-2.5 rounded-xl text-[19px] font-black text-white shadow transition ${
+          state.switchOn ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+        }`;
+        document.getElementById('togglePolarityBtn').textContent = state.ledReversed ? '✅ 恢復 LED 正向接法' : '🔄 測試 LED 反接';
+        document.getElementById('toggleBreakBtn').textContent = state.led1Broken ? '✅ 裝回 LED 1' : (state.unit === 'basic' ? '🔌 模擬拔除 LED' : '🔌 模擬拔除 LED 1');
+      } else {
+        document.getElementById('capVoltLabel').textContent = `${state.capVolt.toFixed(2)} V / 6.00 V`;
+        document.getElementById('capBarFill').style.width = `${Math.min(100, (state.capVolt / 6) * 100).toFixed(0)}%`;
+        document.getElementById('capReverseBtn').textContent = state.capReversed ? '✅ 恢復電容正確極性（白色−接負極）' : '⚠️ 測試電解電容接反會發生什麼？';
+      }
+
+      document.getElementById('observationBox').textContent = phys.obs;
+
+      renderPhysicalSvg(phys);
+      renderSchematicSvg(phys);
+    }
+
+    // ==================== INIT EVENTS ====================
+    function initApp() {
+      fitStage();
+
+      document.querySelectorAll('.unit-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchUnit(btn.dataset.unit));
+      });
+
+      const setViewBtn = (mode) => {
+        state.viewMode = mode;
+        const map = { both: 'viewBothBtn', phys: 'viewPhysBtn', schem: 'viewSchemBtn' };
+        Object.entries(map).forEach(([k, id]) => {
+          const el = document.getElementById(id);
+          el.className = k === mode
+            ? 'px-3.5 py-1.5 rounded-lg text-[16px] font-black bg-sky-700 text-white shadow-sm transition'
+            : 'px-3.5 py-1.5 rounded-lg text-[16px] font-black text-slate-700 hover:bg-white transition';
+        });
+        renderAll();
+      };
+      document.getElementById('viewBothBtn').addEventListener('click', () => setViewBtn('both'));
+      document.getElementById('viewPhysBtn').addEventListener('click', () => setViewBtn('phys'));
+      document.getElementById('viewSchemBtn').addEventListener('click', () => setViewBtn('schem'));
+
+      document.getElementById('completeAllWiresBtn').addEventListener('click', () => {
+        UNITS[state.unit].steps.forEach(s => state.wiredSteps[state.unit].add(s.id));
+        showToast('✨ 已接妥全部導線，形成完整封閉迴路！');
+        renderAll();
+      });
+      document.getElementById('resetWiresBtn').addEventListener('click', () => {
+        state.wiredSteps[state.unit].clear();
+        state.switchOn = false;
+        state.capMode = 'idle';
+        state.capVolt = 0;
+        showToast('↺ 已拆除導線，請點擊左下「步驟 1～4」一步一步練習接線！');
+        renderAll();
+      });
+
+      document.getElementById('mainSwitchBtn').addEventListener('click', () => {
+        if (!isClosedLoop()) {
+          showToast('請先接完步驟 1～4 完成封閉迴路再通電喔！', true);
+          return;
+        }
+        state.switchOn = !state.switchOn;
+        renderAll();
+      });
+      document.getElementById('togglePolarityBtn').addEventListener('click', () => {
+        state.ledReversed = !state.ledReversed;
+        renderAll();
+      });
+      document.getElementById('toggleBreakBtn').addEventListener('click', () => {
+        state.led1Broken = !state.led1Broken;
+        renderAll();
+      });
+
+      document.getElementById('capChargeBtn').addEventListener('click', () => {
+        if (!(hasWire('w1') && hasWire('w2'))) {
+          showToast('請先接妥步驟 1 與步驟 2 完成充電迴路！', true);
+          return;
+        }
+        state.capMode = 'charge';
+        renderAll();
+      });
+      document.getElementById('capDischargeBtn').addEventListener('click', () => {
+        if (!(hasWire('w2') && hasWire('w3') && hasWire('w4'))) {
+          showToast('請先接妥步驟 2～4 完成放電點亮迴路！', true);
+          return;
+        }
+        if (state.capVolt < 2.0) {
+          showToast('電容電量不足，請先點擊「切至充電」把電存滿喔！', true);
+        }
+        state.capMode = 'discharge';
+        renderAll();
+      });
+      document.getElementById('capReverseBtn').addEventListener('click', () => {
+        state.capReversed = !state.capReversed;
+        if (state.capReversed) showToast('🚨 電解電容接反非常危險！白色「−」條紋端一定要接負極！', true);
+        renderAll();
+      });
+
+      // Quiz Event Listeners
+      document.getElementById('quizPrevBtn').addEventListener('click', () => {
+        if (state.quizIdx > 0) { state.quizIdx--; renderQuiz(); }
+      });
+      document.getElementById('quizNextBtn').addEventListener('click', () => {
+        if (state.quizIdx < state.quizQuestions.length - 1) { state.quizIdx++; renderQuiz(); }
+      });
+      document.getElementById('restartQuizBtn').addEventListener('click', () => {
+        resetQuiz(true);
+        showToast('🔄 題目已重新洗牌，開始新一輪 10 題測驗！');
+      });
+      document.getElementById('quizSubmitBtn').addEventListener('click', () => {
+        const unanswered = state.quizAnswers.findIndex(a => a === null);
+        if (unanswered !== -1) {
+          state.quizIdx = unanswered;
+          renderQuiz();
+          showToast(`還有題目尚未作答！已跳至第 ${unanswered + 1} 題`, true);
+          return;
+        }
+        state.quizSubmitted = true;
+        const firstWrong = state.quizQuestions.findIndex((q, i) => state.quizAnswers[i] !== q.ans);
+        state.reviewIdx = firstWrong !== -1 ? firstWrong : 0;
+        renderQuiz();
+      });
+      document.getElementById('quizRetakeBtn').addEventListener('click', () => {
+        resetQuiz(true);
+        showToast('🔄 已重新洗牌 10 道題目，開始重複測驗！');
+      });
+      document.getElementById('quizBackToSimBtn').addEventListener('click', () => switchUnit('basic'));
+
+      document.getElementById('revPrevBtn').addEventListener('click', () => {
+        if (state.reviewIdx > 0) { state.reviewIdx--; renderQuiz(); }
+      });
+      document.getElementById('revNextBtn').addEventListener('click', () => {
+        if (state.reviewIdx < state.quizQuestions.length - 1) { state.reviewIdx++; renderQuiz(); }
+      });
+      document.getElementById('revNextWrongBtn').addEventListener('click', () => {
+        const total = state.quizQuestions.length;
+        for (let offset = 1; offset <= total; offset++) {
+          const idx = (state.reviewIdx + offset) % total;
+          if (state.quizAnswers[idx] !== state.quizQuestions[idx].ans) {
+            state.reviewIdx = idx;
+            renderQuiz();
+            return;
+          }
+        }
+        showToast('🎉 恭喜！本輪 10 題全部答對，沒有錯題！');
+      });
+
+      const modal = document.getElementById('polarityModal');
+      document.getElementById('polarityGuideBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('closePolarityModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('okPolarityModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+
+      startCapLoop();
+      renderAll();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
